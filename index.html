@@ -15,7 +15,15 @@
 <script>
 const DB='uchinoko-db',STORE='data';let state={pets:[{id:'leo',name:'レオ',type:'犬',photo:'',memo:''}],selected:'leo',schedules:[],weights:[],diaries:[]},tab='home';
 function dbOpen(){return new Promise((res,rej)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-async function load(){try{let d=await dbOpen();let v=await new Promise((res,rej)=>{let r=d.transaction(STORE).objectStore(STORE).get('state');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});if(v)state=v;d.close()}catch(e){console.error(e)}render()}
+async function load(){try{let d=await dbOpen();let v=await new Promise((res,rej)=>{let r=d.transaction(STORE).objectStore(STORE).get('state');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});if(v)state=v;
+
+state.schedules ||= [];
+
+state.weights ||= [];
+
+state.diaries ||= [];
+
+state.pets ||= [];d.close()}catch(e){console.error(e)}render()}
 async function save(){
 
   let d;
