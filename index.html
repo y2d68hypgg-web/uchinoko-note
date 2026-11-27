@@ -16,7 +16,41 @@
 const DB='uchinoko-db',STORE='data';let state={pets:[{id:'leo',name:'レオ',type:'犬',photo:'',memo:''}],selected:'leo',schedules:[],weights:[],diaries:[]},tab='home';
 function dbOpen(){return new Promise((res,rej)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function load(){try{let d=await dbOpen();let v=await new Promise((res,rej)=>{let r=d.transaction(STORE).objectStore(STORE).get('state');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});if(v)state=v;d.close()}catch(e){console.error(e)}render()}
-async function save(){let d=await dbOpen();await new Promise((res,rej)=>{let t=d.transaction(STORE,'readwrite');t.objectStore(STORE).put(state,'state');t.oncomplete=res;t.onerror=()=>rej(t.error)});d.close()}
+async function save(){
+
+  let d;
+
+  try {
+
+    d = await dbOpen();
+
+    await new Promise((res, rej) => {
+
+      let t = d.transaction(STORE, 'readwrite');
+
+      t.objectStore(STORE).put(state, 'state');
+
+      t.oncomplete = () => res();
+
+      t.onerror = () => rej(t.error || new Error('保存に失敗しました'));
+
+      t.onabort = () => rej(t.error || new Error('保存が中断されました'));
+
+    });
+
+  } catch(e) {
+
+    alert('保存に失敗しました: ' + (e?.message || e));
+
+    throw e;
+
+  } finally {
+
+    if(d) d.close();
+
+  }
+
+}
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const pet=()=>state.pets.find(p=>p.id===state.selected)||state.pets[0];const list=(key)=>state[key].filter(x=>x.pet===state.selected);
 function renderBar(){$('#petbar').innerHTML=state.pets.map(p=>`<button class="petchip ${p.id===state.selected?'active':''}" data-pet="${p.id}">${p.type==='犬'?'🐕':p.type==='猫'?'🐈':'🐾'} ${esc(p.name)}</button>`).join('')+`<button class="petchip" data-action="addpet">＋ 添加</button>`;document.querySelectorAll('[data-pet]').forEach(b=>b.onclick=()=>{state.selected=b.dataset.pet;save().then(render)});$('[data-action="addpet"]').onclick=()=>addPet()}
 function render(){renderBar();document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));let p=pet();if(!p){$('#app').innerHTML='<div class="empty">ペットを登録してください。</div>';return}let html='';
